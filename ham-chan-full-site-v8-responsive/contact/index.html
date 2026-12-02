@@ -193,13 +193,13 @@ img{max-width:100%}
 <section class="form-section">
 <div class="form-grid">
 <div class="form-intro"><span class="eyebrow">Or send a message</span><h2>Leave a<br><i>note.</i></h2></div>
-<form class="form" action="mailto:drhcpiano@gmail.com" method="post" enctype="text/plain">
+<form class="form" id="contactForm" action="/api/contact" method="post">
 <div class="field"><label for="name">Name</label><input id="name" name="Name" type="text" required></div>
 <div class="field"><label for="email">Email</label><input id="email" name="Email" type="email" required></div>
 <div class="field"><label for="subject">Subject</label><input id="subject" name="Subject" type="text"></div>
 <div class="field"><label for="message">Message</label><textarea id="message" name="Message" required></textarea></div>
 <button class="submit" type="submit">Send message ↗</button>
-<p class="form-note">The form will be connected to a proper form handler when the finished site is deployed, so visitors can send messages directly without opening their email application.</p>
+<p class="form-note" id="formStatus" role="status" aria-live="polite">Your message will be sent securely through this form.</p>
 </form>
 </div>
 </section>
@@ -231,5 +231,36 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){o.classList.remove(
 })();
 </script>
 
+<script>
+(function () {
+  const form = document.getElementById('contactForm');
+  const status = document.getElementById('formStatus');
+  if (!form || !status) return;
+  form.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Sending…';
+    status.textContent = 'Sending your message…';
+    try {
+      const payload = Object.fromEntries(new FormData(form));
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      if (!response.ok) throw new Error('Send failed');
+      form.reset();
+      status.textContent = 'Thank you. Your message has been sent!';
+    } catch (error) {
+      status.textContent = 'Sorry, your message could not be sent. Please email drhcpiano@gmail.com directly.';
+    } finally {
+      button.disabled = false;
+      button.textContent = originalLabel;
+    }
+  });
+})();
+</script>
 </body>
 </html>
